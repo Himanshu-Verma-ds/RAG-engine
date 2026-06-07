@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG Engine &middot; Research Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="layout">
+    <!-- ===================== SIDEBAR ===================== -->
+    <aside class="sidebar">
+      <header class="brand">
+        <div class="brand-mark">RAG</div>
+        <div class="brand-text">
+          <h1>Research Console</h1>
+          <p class="tagline">Hybrid retrieval &middot; reranked &middot; cited</p>
+        </div>
+      </header>
+
+      <section class="panel" aria-labelledby="upload-h">
+        <h2 id="upload-h" class="panel-title">Library</h2>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button"
+             aria-label="Upload a document">
+          <svg viewBox="0 0 24 24" class="drop-icon" aria-hidden="true">
+            <path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+                  fill="none" stroke="currentColor" stroke-width="1.6"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p class="drop-main">Drop a file or <span>browse</span></p>
+          <p class="drop-sub">PDF &middot; DOCX &middot; TXT &middot; MD</p>
+          <input id="file-input" type="file" accept=".pdf,.docx,.doc,.txt,.md,.markdown" hidden />
+        </div>
+
+        <div class="lib-actions">
+          <button id="reindex-btn" class="btn ghost">Re-scan folder</button>
+        </div>
+
+        <ul id="doc-list" class="doc-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="panel stats-panel">
+        <div class="stat">
+          <span id="stat-docs" class="stat-num">0</span>
+          <span class="stat-label">documents</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat">
+          <span id="stat-chunks" class="stat-num">0</span>
+          <span class="stat-label">chunks</span>
+        </div>
+      </section>
+
+      <footer class="sidebar-foot">
+        <div id="model-pill" class="pill">connecting…</div>
+        <div id="rerank-pill" class="pill subtle"></div>
+      </footer>
+    </aside>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="main">
+      <div class="ask-wrap">
+        <div class="ask-card">
+          <label for="question" class="ask-label">Ask your documents</label>
+          <textarea id="question" rows="2" placeholder="e.g. What were the key findings, and on which page?"></textarea>
+          <div class="ask-controls">
+            <div class="topk">
+              <label for="topk">passages</label>
+              <input id="topk" type="number" min="1" max="20" value="4" />
+            </div>
+            <button id="ask-btn" class="btn primary">
+              <span class="btn-label">Ask</span>
+              <svg viewBox="0 0 24 24" class="arrow" aria-hidden="true">
+                <path d="M5 12h14m-6-6l6 6-6 6" fill="none" stroke="currentColor"
+                      stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <section id="result" class="result" hidden>
+        <div class="answer-block">
+          <div class="answer-head">
+            <span class="kicker">Answer</span>
+            <span id="grounding" class="grounding"></span>
+          </div>
+          <div id="answer" class="answer-body"></div>
+        </div>
+
+        <div id="sources-wrap" class="sources-wrap" hidden>
+          <span class="kicker">Citations</span>
+          <div id="sources" class="sources"></div>
+        </div>
+      </section>
+
+      <section id="empty-state" class="empty-state">
+        <div class="empty-art">&#167;</div>
+        <h3>Ground answers in your own documents</h3>
+        <p>Upload PDFs, Word files or notes. The engine chunks and embeds them,
+           searches with BM25 + semantic vectors, reranks the best passages, and
+           answers with inline citations.</p>
+      </section>
+
+      <div id="loader" class="loader" hidden>
+        <div class="loader-bar"><span></span></div>
+        <p id="loader-text">Retrieving &amp; reranking…</p>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

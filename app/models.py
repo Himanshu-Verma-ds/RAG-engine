@@ -16,6 +16,12 @@ class QueryRequest(BaseModel):
         description="Optional override for how many passages to ground on "
         "(cannot exceed RERANK_TOP_N).",
     )
+    word_count: int = Field(
+        default=1000,
+        ge=100,
+        le=4000,
+        description="Approximate desired length of the answer, in words.",
+    )
 
 
 class Source(BaseModel):

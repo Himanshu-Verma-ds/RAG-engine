@@ -65,16 +65,29 @@ class RAGEngine:
     def __init__(self) -> None:
         self.settings = get_settings()
         self.vectorstore = get_vectorstore()
-        self.llm = ChatGoogleGenerativeAI(
+        # The prompt template; its length target is supplied per request.
+        self._prompt = build_prompt()
+        self._retriever: Optional[BaseRetriever] = None
+        self._built = False
+
+    def _chain_for(self, word_count: int):
+        """Prompt -> Gemini -> str, with the output-token ceiling sized to the
+        requested word count so long answers are never truncated."""
+        # ~3 tokens per word, plus headroom for headings/markup; capped for safety.
+        max_tokens = min(word_count * 3 + 512, 8192)
+        llm = ChatGoogleGenerativeAI(
             model=self.settings.chat_model,
             google_api_key=self.settings.google_api_key,
             temperature=self.settings.llm_temperature,
-            max_output_tokens=self.settings.max_output_tokens,
+            max_output_tokens=max_tokens,
+            # gemini-2.5-* are "thinking" models, and their reasoning tokens are
+            # charged against max_output_tokens - which truncates short answers
+            # mid-sentence. Disable thinking so the whole budget goes to the
+            # visible answer. (On a Gemini 3.x model, drop this line and use
+            # thinking_level="low" instead.)
+            thinking_budget=0,
         )
-        # Reusable prompt -> LLM -> string chain.
-        self._chain = build_prompt() | self.llm | StrOutputParser()
-        self._retriever: Optional[BaseRetriever] = None
-        self._built = False
+        return self._prompt | llm | StrOutputParser()
 
     # ----------------------------------------------------------------- #
     # Retriever lifecycle
@@ -120,14 +133,17 @@ class RAGEngine:
     # ----------------------------------------------------------------- #
     # Public API
     # ----------------------------------------------------------------- #
-    def answer(self, question: str, top_k: Optional[int] = None) -> dict:
+    def answer(self, question: str, top_k: Optional[int] = None,
+               word_count: int = 1000) -> dict:
+        chain = self._chain_for(word_count)
         retriever = self._ensure_retriever()
 
         if retriever is None:
             # No documents indexed -> answer from the model's own knowledge.
             logger.info("Answering without document context (empty corpus).")
-            text = self._chain.invoke(
-                {"context": "(no documents are indexed yet)", "question": question}
+            text = chain.invoke(
+                {"context": "(no documents are indexed yet)",
+                 "question": question, "word_count": word_count}
             )
             return {"answer": text, "sources": [], "used_documents": False}
 
@@ -136,7 +152,9 @@ class RAGEngine:
             docs = docs[:top_k]
 
         context, sources = self._format_context(docs)
-        text = self._chain.invoke({"context": context, "question": question})
+        text = chain.invoke(
+            {"context": context, "question": question, "word_count": word_count}
+        )
         return {"answer": text, "sources": sources, "used_documents": bool(docs)}
 
 

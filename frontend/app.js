@@ -14,6 +14,7 @@ const els = {
   rerankPill: $("#rerank-pill"),
   question: $("#question"),
   topk: $("#topk"),
+  wordCount: $("#word-count"),
   askBtn: $("#ask-btn"),
   result: $("#result"),
   answer: $("#answer"),
@@ -197,6 +198,7 @@ async function ask() {
     const body = JSON.stringify({
       question,
       top_k: parseInt(els.topk.value, 10) || undefined,
+      word_count: parseInt(els.wordCount.value, 10) || undefined,
     });
     const r = await api("/query", {
       method: "POST",

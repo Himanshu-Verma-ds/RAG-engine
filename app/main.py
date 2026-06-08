@@ -184,7 +184,7 @@ def query(req: QueryRequest) -> QueryResponse:
         raise HTTPException(status_code=503,
                             detail="GOOGLE_API_KEY not configured.")
     try:
-        result = get_engine().answer(req.question, top_k=req.top_k)
+        result = get_engine().answer(req.question, top_k=req.top_k, word_count=req.word_count)
     except Exception as exc:  # noqa: BLE001
         logger.exception("Query failed")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
